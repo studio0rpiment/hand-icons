@@ -1,0 +1,40 @@
+{
+  "name": "hand-icons",
+  "canvas": 1024,
+  "padding": 0,
+  "padding45": 0.19,
+  "stroke": 5.5,
+  "tintOpacity": 0.3,
+  "fillClosed": true,
+  "bridge": 0,
+  "pinholes": 1980,
+  "trace": {
+    "smoothness": 0.77,
+    "simplify": 0.2,
+    "ignore": 130
+  },
+  "variants": [
+    "line",
+    "fill"
+  ],
+  "directions": [
+    "base"
+  ],
+  "container": {
+    "shape": "square",
+    "radius": 0.22
+  },
+  "light": {
+    "ink": "#000000",
+    "bg": "#ffffff"
+  },
+  "dark": {
+    "ink": "#ffffff",
+    "bg": "#000000"
+  },
+  "favicon": {
+    "variant": "fill",
+    "small": "line"
+  },
+  "prefix": "hi"
+}

@@ -71,7 +71,7 @@ section h2 small { font-weight: 400; letter-spacing: 0; text-transform: none; fo
 ''' + sprite + r'''
 <header>
   <h1>Hand Icons</h1>
-  <p>29 marker drawings as one SVG sprite · line &amp; fill · rotated siblings · <code>currentColor</code>. Click a tile to copy its snippet.</p>
+  <p>30 marker drawings as one SVG sprite · line &amp; fill · rotated siblings · <code>currentColor</code>. Click a tile to copy its snippet.</p>
 </header>
 <div class="bar">
   <div class="seg" role="group" aria-label="Variant">

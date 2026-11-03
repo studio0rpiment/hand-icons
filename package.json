@@ -1,7 +1,7 @@
 {
   "name": "hand-icons",
   "version": "0.1.0",
-  "description": "29 hand-drawn marker icons as an SVG sprite, with line/fill variants, rotated siblings, and a typed React component.",
+  "description": "30 hand-drawn marker icons as an SVG sprite, with line/fill variants, rotated siblings, and a typed React component.",
   "license": "(MIT AND CC-BY-4.0)",
   "author": "Kevin Patton / Studio Orpiment",
   "repository": { "type": "git", "url": "git+https://github.com/studio0rpiment/hand-icons.git" },

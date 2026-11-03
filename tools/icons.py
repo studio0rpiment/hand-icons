@@ -45,8 +45,15 @@ S = 1.17
 ICONS = {k: (p, int(x0*S), int(y0*S), int(x1*S), int(y1*S)) for k,(p,x0,y0,x1,y1) in ICONS.items()}
 ERASE = {p: [(int(a*S), int(b*S), int(c*S), int(d*S), t) for a,b,c,d,t in segs] for p,segs in ERASE.items()}
 
-# stable numbering = order above (page 1 then page 2); new icons get appended, numbers never shift
-NUMBER = {name: i + 1 for i, name in enumerate(ICONS)}
+# icons already traced in Hand Drawn (handdrawn.orpiment.studio) instead of cropped from a page:
+# name -> folder in source/ holding line.svg + fill.svg (1024 canvas) and the photo they came from.
+# vectorize.py scales and centres them to the same padding as the cropped icons; they ship solid.
+TRACED = {
+    "printer":          "printer",
+}
+
+# stable numbering = order above (page 1, page 2, then traced); new icons get appended, numbers never shift
+NUMBER = {name: i + 1 for i, name in enumerate([*ICONS, *TRACED])}
 # closed shapes whose interiors get filled solid in the "filled" variant
 # name -> gap (px at 1024) to bridge in the drawn outline before filling
 FILL = {"star-scribble": 81, "bolt": 141, "blob": 41, "triangle-y": 41, "triangle-a": 41, "triangle-b": 121, "dumbbell": 41}
@@ -77,6 +84,7 @@ KINDS = {
     "triangles": ["triangle-a", "triangle-b", "triangle-y"],
     "stars":     ["star-scribble", "burst-a", "burst-b", "scatter", "big-x", "hourglass-x", "square-x"],
     "blobs":     ["blob", "dumbbell"],
+    "objects":   ["printer"],
 }
 KIND = {n: k for k, ns in KINDS.items() for n in ns}
-assert set(KIND) == set(ICONS), set(ICONS) ^ set(KIND)
+assert set(KIND) == set(ICONS) | set(TRACED), (set(ICONS) | set(TRACED)) ^ set(KIND)

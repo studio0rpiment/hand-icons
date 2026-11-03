@@ -1,6 +1,6 @@
 # hand-icons
 
-29 hand-drawn marker icons by Kevin Patton, traced from the sketchbook and shipped as one SVG sprite.
+30 hand-drawn marker icons by Kevin Patton, traced from the sketchbook and shipped as one SVG sprite.
 Line and fill variants, rotated or mirrored siblings for anything with a direction, `currentColor`
 throughout so they take the text colour and invert with `color: #fff`.
 
@@ -61,6 +61,7 @@ Everything is listed in `dist/hand-icons.json`.
 - **triangles** — 10 triangle-a, 12 triangle-b, 09 triangle-y
 - **stars** — 02 star-scribble, 17 burst-a, 27 burst-b, 23 scatter, 20 big-x, 19 hourglass-x, 18 square-x
 - **blobs** — 03 blob, 14 dumbbell
+- **objects** — 30 printer
 
 Numbers are stable: new icons append, existing numbers never change.
 
@@ -71,7 +72,7 @@ dist/      hand-icons.svg (sprite) · hand-icons.css · hand-icons.json (manifes
 src/react/ Icon.tsx and the generated name/direction types
 svg/       one standalone SVG per icon and variant, by kind (directions are in the sprite)
 docs/      the catalog, served by GitHub Pages
-source/    the sketchbook photographs the icons were traced from
+source/    the sketchbook photographs the icons were traced from, and Hand Drawn traces (one folder each)
 tools/     the Python pipeline: photo → threshold → split → trace → sprite → catalog
 ```
 
@@ -81,6 +82,11 @@ Photograph the page, drop it in `source/`, append a crop box to `ICONS` in `tool
 (append, never insert — the position is the number), tag it in `KINDS`, optionally `FILL` and
 `DIRECTIONS`, then `pip install -r tools/requirements.txt && python3 tools/build.py`.
 Every output — sprite, types, catalog, standalone SVGs, export zip — regenerates from that.
+
+An icon already traced in [Hand Drawn](https://handdrawn.orpiment.studio) goes in its own folder,
+`source/<name>/` with `line.svg`, `fill.svg` and the photo, and is appended to `TRACED` in
+`tools/icons.py` and tagged in `KINDS`. The build keeps its paths and scales and centres them to the
+set's padding.
 
 ## License
 

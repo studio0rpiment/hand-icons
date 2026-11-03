@@ -7,7 +7,8 @@
   "swirls",
   "triangles",
   "stars",
-  "blobs"
+  "blobs",
+  "objects"
  ],
  "icons": [
   {
@@ -862,6 +863,21 @@
     "r270": {
      "line": "hi-dumbbell-line-r270",
      "fill": "hi-dumbbell-fill-r270"
+    }
+   }
+  },
+  {
+   "number": 30,
+   "name": "printer",
+   "kind": "objects",
+   "solid": true,
+   "directions": [
+    "base"
+   ],
+   "symbols": {
+    "base": {
+     "line": "hi-printer-line",
+     "fill": "hi-printer-fill"
     }
    }
   }

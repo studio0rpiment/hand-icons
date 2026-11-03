@@ -1,6 +1,6 @@
-import cv2, numpy as np, os, glob, json
+import cv2, numpy as np, os, glob, json, re
 import potrace, cairosvg
-from icons import FILL, NUMBER, DIRECTIONS, KINDS, KIND
+from icons import FILL, NUMBER, DIRECTIONS, KINDS, KIND, TRACED
 
 import pathlib
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -18,6 +18,7 @@ for kind in KINDS:
 VIEW = 1024      # canvas the crops were made on
 STROKE = 6       # outline stroke width in viewBox units (~0.6% of canvas)
 MIN_HOLE = 150   # marker-dropout holes smaller than this (px² at 1024) are filled
+PAD = 0.12       # split.py's padding for icons without 45° directions
 
 def fill_holes(bw, max_area=None):
     """Fill enclosed background regions. max_area=None fills every hole (solid shape)."""
@@ -77,7 +78,48 @@ def svg(d, mode, color="currentColor", direction=""):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {VIEW} {VIEW}" '
             f'width="{VIEW}" height="{VIEW}">{body}</svg>')
 
+def fit(d, bbox):
+    """Scale and centre a path (M m c l z only, as Hand Drawn writes them) so its ink bbox
+    sits inside the canvas with the same padding split.py gives the cropped icons."""
+    x0, y0, x1, y1 = bbox
+    s = int(VIEW * (1 - 2 * PAD)) / max(x1 - x0, y1 - y0)
+    tx = (VIEW - (x1 - x0) * s) / 2 - x0 * s
+    ty = (VIEW - (y1 - y0) * s) / 2 - y0 * s
+    assert set(re.findall(r"[A-Za-z]", d)) <= set("MmLlCcZz"), "fit() handles only M m l c z"
+    out = []
+    for cmd, args in re.findall(r"([MmLlCcZz])([^MmLlCcZz]*)", d):
+        nums = [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", args)]
+        if cmd == "M":
+            nums = [n * s + (tx if i % 2 == 0 else ty) for i, n in enumerate(nums)]
+        else:
+            nums = [n * s for n in nums]
+        out.append(cmd + " ".join(f"{n:.1f}" for n in nums))
+    return "".join(out)
+
+def ink_bbox(svg_text):
+    png = cairosvg.svg2png(bytestring=svg_text.encode(), output_width=VIEW, output_height=VIEW)
+    a = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_UNCHANGED)[:, :, 3]
+    ys, xs = np.where(a > 0)
+    return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+
 index = []
+def emit(name, stem, paths, solid):
+    paths["line-solid"] = (paths["filled"], paths["outline"])
+    for direction in variants_for(name):
+        fstem = f"{stem}-{direction}" if direction else stem
+        for mode in VARIANTS:
+            if mode == "line-solid" and not solid:
+                continue
+            # SVG uses currentColor so it follows CSS `color` — set color:#fff to invert
+            open(f"{OUT}/{KIND[name]}/svg/{mode}/{fstem}.svg", "w").write(svg(paths[mode], mode, direction=direction))
+            for cname, hexc in COLORS.items():
+                s = svg(paths[mode], mode, hexc, direction)
+                for px in SIZES:
+                    cairosvg.svg2png(bytestring=s.encode(), output_width=px, output_height=px,
+                                     write_to=f"{OUT}/{KIND[name]}/png/{mode}-{cname}/{fstem}-{px}.png")
+    index.append({"number": NUMBER[name], "name": name, "kind": KIND[name], "file": stem, "solid": solid,
+                  "directions": variants_for(name)})
+
 for f in sorted(glob.glob(f"{W}/crops/*.png")):
     stem = os.path.splitext(os.path.basename(f))[0]      # e.g. 03-blob
     name = stem.split("-", 1)[1]
@@ -91,29 +133,20 @@ for f in sorted(glob.glob(f"{W}/crops/*.png")):
         solid = cv2.bitwise_or(bw, fill_holes(bridged))
     else:
         solid = bw
-    paths = {"filled": trace(solid), "outline": trace(bw)}
-    paths["line-solid"] = (paths["filled"], paths["outline"])
-    for direction in variants_for(name):
-        fstem = f"{stem}-{direction}" if direction else stem
-        for mode in VARIANTS:
-            if mode == "line-solid" and name not in FILL:
-                continue
-            # SVG uses currentColor so it follows CSS `color` — set color:#fff to invert
-            open(f"{OUT}/{KIND[name]}/svg/{mode}/{fstem}.svg", "w").write(svg(paths[mode], mode, direction=direction))
-            for cname, hexc in COLORS.items():
-                s = svg(paths[mode], mode, hexc, direction)
-                for px in SIZES:
-                    cairosvg.svg2png(bytestring=s.encode(), output_width=px, output_height=px,
-                                     write_to=f"{OUT}/{KIND[name]}/png/{mode}-{cname}/{fstem}-{px}.png")
-    index.append({"number": NUMBER[name], "name": name, "kind": KIND[name], "file": stem, "solid": name in FILL,
-                  "directions": variants_for(name)})
+    emit(name, stem, {"filled": trace(solid), "outline": trace(bw)}, name in FILL)
+
+for name, folder in TRACED.items():
+    src = {m: open(REPO / "source" / folder / f"{v}.svg").read() for m, v in [("filled", "fill"), ("outline", "line")]}
+    bbox = ink_bbox(src["filled"])   # the fill covers the line's ink, so one fit serves both
+    paths = {m: fit(re.search(r' d="([^"]+)"', t).group(1), bbox) for m, t in src.items()}
+    emit(name, f"{NUMBER[name]:02d}-{name}", paths, True)
 
 order = {n: i for i, n in enumerate(n for ns in KINDS.values() for n in ns)}
 index.sort(key=lambda e: order[e["name"]])
 json.dump(index, open(f"{OUT}/index.json", "w"), indent=1)
 with open(f"{OUT}/README.md", "w") as r:
     r.write("# Hand-drawn icons\n\nNumbers are stable: new icons are appended, existing numbers never change.\n\n")
-    r.write("Folders are grouped by kind: `lines/`, `arrows/`, `swirls/`, `triangles/`, `stars/`, `blobs/`. Inside each:\n\n")
+    r.write("Folders are grouped by kind: `lines/`, `arrows/`, `swirls/`, `triangles/`, `stars/`, `blobs/`, `objects/`. Inside each:\n\n")
     r.write("- `svg/filled`, `svg/outline` — vector, drawn in `currentColor`; set CSS `color` to recolour or invert.\n")
     r.write("- `png/<variant>-black`, `png/<variant>-white` — transparent PNGs at 512 and 128 px.\n")
     r.write("- *filled*: closed shapes solid (marked below), open strokes as drawn. *outline*: hollow trace of the ink.\n")
